@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FOOD STARS</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#172b38;color:white;font-family:Arial;overflow:hidden}
+header{height:45px;background:#263f50;display:flex;align-items:center;justify-content:space-around;font-weight:bold}
+button{border:0;border-radius:10px;padding:10px 15px;font-weight:bold;background:#ffca28;color:#222;cursor:pointer;margin:4px}
+button:disabled{opacity:.5}
+#menu{position:absolute;inset:45px 0 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);align-content:center;justify-items:center;gap:8px;padding:12px;overflow:auto}
+#menu h1{grid-column:1/3;font-size:36px;color:#ffca28;text-align:center}
+#menu button{width:100%;max-width:220px;font-size:16px;margin:0}
+.panel{position:absolute;inset:45px 0 0;background:#172b38;z-index:6;display:none;padding:15px;overflow:auto;text-align:center}
+.item{display:inline-block;background:#29495c;padding:12px;margin:6px;border-radius:12px;min-width:120px;vertical-align:top}
+.backButton{display:block;margin:18px auto;width:150px}
+input{padding:10px;border-radius:8px;border:0;margin:6px;max-width:90%}
+#game{display:none;position:absolute;inset:45px 0 0}
+canvas{width:100%;height:100%;background:#65a94b;display:block;touch-action:none}
+#back{position:absolute;top:7px;left:7px;z-index:3}
+#joy{position:absolute;bottom:15px;left:20px;width:110px;height:110px;border-radius:50%;background:#ffffff55;border:3px solid white;touch-action:none}
+#knob{position:absolute;width:44px;height:44px;left:30px;top:30px;border-radius:50%;background:#ffffffcc}
+#shoot{position:absolute;right:24px;bottom:28px;width:85px;height:85px;border-radius:50%;border:4px solid white}
+#score{position:absolute;top:7px;left:50%;transform:translateX(-50%);font-size:19px;font-weight:bold;z-index:2;text-shadow:1px 2px 3px black;white-space:nowrap}
+.shopSection{color:#ffca28}
+.skin-preview{width:115px;height:115px;margin:5px auto 12px;border:4px solid #ffca28;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:65px;box-shadow:inset 0 0 18px #ffffff55,0 5px 12px #0007;position:relative;overflow:hidden}
+.skin-preview span{filter:drop-shadow(0 5px 3px #0008)}
+.skin-preview small{position:absolute;bottom:5px;left:0;right:0;font-size:10px;font-weight:bold;color:white}
+.skin-blue{background:radial-gradient(circle,#8eeaff,#1763bd 70%,#102d5c)}
+.skin-pizza{background:radial-gradient(circle,#ffe38a,#e87520 70%,#71320d)}
+.skin-donut{background:radial-gradient(circle,#ffb5e5,#b84bba 70%,#53205f)}
+.skin-taco{background:radial-gradient(circle,#d5ff78,#5caa28 70%,#245016)}
+.skin-gold{background:radial-gradient(circle,#fff6a0,#e4a500 70%,#704500)}
+.skin-item{min-width:145px;max-width:180px}
+.skin-item h3{margin:8px 0}
+#greenDrop{position:relative;width:170px;height:145px;margin:45px auto 30px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:6px solid #142b13;border-radius:12px 12px 25px 25px;background:linear-gradient(90deg,#54df21 0%,#8cf33b 32%,#f5f0cf 33%,#f5f0cf 49%,#64e52a 50%,#16852b 100%);box-shadow:inset -15px 0 0 #087323,inset 8px 0 0 #b5ff65,0 9px 0 #174b20,0 13px 20px #0008;touch-action:manipulation}
+#greenDrop:before{content:"";position:absolute;z-index:1;top:-27px;left:-12px;width:176px;height:43px;border:6px solid #142b13;border-radius:13px 13px 8px 8px;background:linear-gradient(90deg,#62ed27 0%,#a0f64b 33%,#f5f0cf 34%,#f5f0cf 49%,#66e72b 50%,#278f29 100%);transform:skewY(-5deg)}
+#greenDrop:after{content:"🍴";position:absolute;z-index:3;left:50%;top:45px;transform:translateX(-50%);width:65px;height:65px;display:flex;align-items:center;justify-content:center;border:5px solid #183b19;border-radius:50%;background:#fff5d5;font-size:34px}
+.progress{height:20px;background:#29495c;border:2px solid white;border-radius:12px;overflow:hidden;max-width:400px;margin:12px auto}
+#progressFill{height:100%;background:linear-gradient(90deg,#35d653,#ffdf32);width:0}
+#onlineStatus{background:#29495c;padding:12px;border-radius:10px;margin:12px auto;max-width:440px;overflow-wrap:anywhere}
+.roomCode{font-size:25px;color:#ffca28;font-weight:bold;letter-spacing:3px}
+@media(max-width:420px){
+ #menu{gap:7px;padding:8px}
+ #menu h1{font-size:30px;margin:8px}
+ #menu button{font-size:13px;padding:11px 5px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<span>🍔 FOOD STARS</span>
+<span>🪙 <b id="coins">100</b></span>
+<span>🏆 <b id="trophies">0</b></span>
+</header>
+
+<div id="menu">
+<h1>🍔 FOOD STARS</h1>
+<button onclick="startGame('showdown')">⚔️ SHOWDOWN</button>
+<button onclick="openOnline()">🌐 ONLINE</button>
+<button onclick="startGame('brawl')">⚽ BRAWL BALL 3vs3</button>
+<button onclick="openAdmin()">🔒 ADMIN</button>
+<button onclick="openCodes()">🎟️ CODES</button>
+<button onclick="openFoodDrops()">🍀 FOOD DROPS</button>
+<button onclick="openRanking()">🥇 RANGLISTE</button>
+<button onclick="openRoad()">🏆 TROPHÄENPFAD</button>
+<button onclick="openShop()">🛒 SHOP</button>
+</div>
+
+<div id="game">
+<button id="back" onclick="goMenu()">MENÜ</button>
+<div id="score"></div>
+<canvas id="arena"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<button id="shoot">SCHUSS</button>
+</div>
+
+<div id="online" class="panel">
+<h2>🌐 ONLINE-SHOWDOWN</h2>
+<p>Spiele gemeinsam mit einem Freund gegen drei Gegner!</p>
+<div id="onlineStatus">Noch nicht verbunden.</div>
+<button onclick="createRoom()">🏠 Raum erstellen</button>
+<hr>
+<p>Oder gib den Raumcode deines Freundes ein:</p>
+<input id="joinCode" placeholder="Raumcode eingeben" autocomplete="off">
+<button onclick="joinRoom()">🚀 Beitreten</button>
+<p id="onlineMessage"></p>
+<button id="startOnlineButton" onclick="startOnlineGame()" style="display:none">🎮 Spiel starten</button>
+<button class="backButton" onclick="closeOnline()">⬅️ Zurück</button>
+</div>
+
+<div id="shop" class="panel">
+<h2>🛒 SHOP</h2>
+<div id="shopItems"></div>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<div id="foodDrops" class="panel">
+<h2>🍀 FOOD DROPS</h2>
+<p>Deine Food Drops: <b id="dropCount">0</b></p>
+<p>Tippe dreimal auf die grüne Essensbox!</p>
+<div id="greenDrop" onclick="tapFoodDrop()"></div>
+<p id="dropTapText">3-mal tippen!</p>
+<h3 id="dropResult"></h3>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<div id="codes" class="panel">
+<h2>🎟️ CODES</h2>
+<input id="codeInput" placeholder="Code eingeben">
+<button onclick="redeemCode()">Einlösen</button>
+<p id="codeMessage"></p>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<div id="road" class="panel">
+<h2>🏆 TROPHÄENPFAD</h2>
+<div id="roadItems"></div>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<div id="ranking" class="panel">
+<h2>🥇 RANGLISTE</h2>
+<input id="playerName" maxlength="16" placeholder="Dein Name">
+<button onclick="saveRanking()">Eintragen</button>
+<div id="rankingList"></div>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<div id="admin" class="panel">
+<h2>🔒 ADMIN</h2>
+<input id="pin" placeholder="Admin-Code">
+<button onclick="adminLogin()">Öffnen</button>
+<div id="adminActions"></div>
+<button class="backButton" onclick="closePanels()">⬅️ Zurück</button>
+</div>
+
+<script>
+"use strict";
+
+/* BRAWLER UND SPIELERDATEN */
+
+var foods=[
+ {name:"Burger",emoji:"🍔",price:0},
+ {name:"Pizza",emoji:"🍕",price:110},
+ {name:"Donut",emoji:"🍩",price:150},
+ {name:"Taco",emoji:"🌮",price:200},
+ {name:"Pommes",emoji:"🍟",price:250},
+ {name:"Döner",emoji:"🥙",price:300}
+];
+
+var coins=100,trophies=0,owned=[0],selected=0;
+var rewards=[],codesUsed=[],ranking=[];
+var foodDrops=0,roundsPlayed=0,dropTapCount=0;
+var blueBurgerOwned=false,pizzaSkinOwned=false,donutSkinOwned=false,tacoSkinOwned=false;
+var goldenKingOwned=false,goldenKingEquipped=false;
+
+var mode="",playing=false;
+var player={x:200,y:200,hp:100,maxHp:100,alive:true,respawnAt:0};
+var enemies=[],allies=[],bullets=[];
+var joyX=0,joyY=0,aimX=1,aimY=0;
+var canvas=document.getElementById("arena");
+var ctx=canvas.getContext("2d");
+var score=[0,0];
+var ball={x:200,y:200,vx:0,vy:0,r:12,owner:null};
+var gameFrame=0;
+
+/* ONLINE */
+
+var peer=null;
+var connection=null;
+var onlineRole="";
+var onlineConnected=false;
+var onlineRunning=false;
+var onlineState=null;
+var onlineLastSend=0;
+var onlineInput={x:0,y:0,aimX:0,aimY:-1,shoot:false};
+var onlineShootCooldown=0;
+var onlineGameOver=false;
+var remotePlayer=null;
+var onlineBots=[];
+
+/* SPEICHERN */
+
+function updateHeader(){
+ document.getElementById("coins").textContent=coins;
+ document.getElementById("trophies").textContent=trophies;
+}
+
+function saveData(){
+ localStorage.setItem("foodstars_data",JSON.stringify({
+  coins,trophies,owned,selected,rewards,codesUsed,ranking,foodDrops,roundsPlayed,
+  blueBurgerOwned,pizzaSkinOwned,donutSkinOwned,tacoSkinOwned,
+  goldenKingOwned,goldenKingEquipped
+ }));
+ updateHeader();
+}
+
+function loadData(){
+ try{
+  var d=JSON.parse(localStorage.getItem("foodstars_data"));
+  if(d){
+   coins=d.coins??100;
+   trophies=d.trophies??0;
+   owned=d.owned||[0];
+   selected=d.selected||0;
+   rewards=d.rewards||[];
+   codesUsed=d.codesUsed||[];
+   ranking=d.ranking||[];
+   foodDrops=d.foodDrops||0;
+   roundsPlayed=d.roundsPlayed||0;
+   blueBurgerOwned=!!d.blueBurgerOwned;
+   pizzaSkinOwned=!!d.pizzaSkinOwned;
+   donutSkinOwned=!!d.donutSkinOwned;
+   tacoSkinOwned=!!d.tacoSkinOwned;
+   goldenKingOwned=!!d.goldenKingOwned;
+   goldenKingEquipped=!!d.goldenKingEquipped;
+  }
+ }catch(e){}
+ if(!owned.includes(0))owned.push(0);
+ if(!owned.includes(selected))selected=0;
+ updateHeader();
+}
+
+function closePanels(){
+ document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+ document.getElementById("menu").style.display="grid";
+}
+
+function goMenu(){
+ if(onlineRunning){
+  sendOnline({type:"leave"});
+  stopOnline();
+ }
+ playing=false;
+ resetJoy();
+ document.getElementById("game").style.display="none";
+ closePanels();
+}
+
+/* FOOD DROPS */
+
+function openFoodDrops(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("foodDrops").style.display="block";
+ dropTapCount=0;
+ document.getElementById("dropResult").textContent="";
+ document.getElementById("dropTapText").textContent=foodDrops>0?"3-mal tippen!":"Du hast keine Food Drops.";
+ updateFoodDrops();
+}
+
+function updateFoodDrops(){
+ document.getElementById("dropCount").textContent=foodDrops;
+ document.getElementById("greenDrop").style.opacity=foodDrops>0?"1":".4";
+ document.getElementById("greenDrop").style.pointerEvents=foodDrops>0?"auto":"none";
+}
+
+function tapFoodDrop(){
+ if(foodDrops<=0)return;
+ dropTapCount++;
+ document.getElementById("dropTapText").textContent=dropTapCount+"/3-mal getippt!";
+ document.getElementById("greenDrop").style.transform="scale(1.05)";
+ if(dropTapCount>=3){
+  foodDrops--;
+  dropTapCount=0;
+  openRandomFoodReward();
+  saveData();
+  updateFoodDrops();
+ }
+}
+
+function openRandomFoodReward(){
+ var availableFoods=foods.filter((f,i)=>!owned.includes(i));
+ var skins=[];
+ if(!blueBurgerOwned)skins.push("burger");
+ if(!pizzaSkinOwned)skins.push("pizza");
+ if(!donutSkinOwned)skins.push("donut");
+ if(!tacoSkinOwned)skins.push("taco");
+
+ var roll=Math.random()*100,result="";
+
+ if(roll<5&&availableFoods.length){
+  var f=availableFoods[Math.floor(Math.random()*availableFoods.length)];
+  owned.push(foods.indexOf(f));
+  result="🎉 Neuer Brawler: "+f.emoji+" "+f.name+"!";
+ }else if(roll<15&&skins.length){
+  var s=skins[Math.floor(Math.random()*skins.length)];
+  if(s==="burger")blueBurgerOwned=true;
+  if(s==="pizza")pizzaSkinOwned=true;
+  if(s==="donut")donutSkinOwned=true;
+  if(s==="taco")tacoSkinOwned=true;
+  result="🎨 Neuer Skin: "+s+"!";
+ }else if(roll<50){
+  coins+=100;
+  result="🪙 100 Münzen gewonnen!";
+ }else{
+  coins+=50;
+  result="🪙 50 Münzen gewonnen!";
+ }
+
+ if(!result){
+  coins+=50;
+  result="🪙 50 Münzen gewonnen!";
+ }
+
+ document.getElementById("dropResult").textContent=result;
+ document.getElementById("dropTapText").textContent="Food Drop geöffnet!";
+}
+
+/* SHOP */
+
+function openShop(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("shop").style.display="block";
+
+ var html='<h3 class="shopSection">🍔 BRAWLER</h3>';
+
+ foods.forEach((f,i)=>{
+  html+='<div class="item"><div style="font-size:45px;margin:8px">'+f.emoji+'</div>';
+  html+='<b>'+f.name+'</b><p>'+(owned.includes(i)?"Freigeschaltet":f.price+" Münzen")+'</p>';
+  html+='<button onclick="buyFood('+i+')">'+(owned.includes(i)?"Auswählen":"Kaufen")+'</button></div>';
+ });
+
+ html+='<h3 class="shopSection">🎨 SKINS</h3>';
+
+ var skinData=[
+  {id:"burger",name:"Blauer Burger",emoji:"🍔",className:"skin-blue",description:"Blauer Spezial-Burger",owned:blueBurgerOwned},
+  {id:"pizza",name:"Pizza-Skin",emoji:"🍕",className:"skin-pizza",description:"Knuspriger Pizza-Look",owned:pizzaSkinOwned},
+  {id:"donut",name:"Donut-Skin",emoji:"🍩",className:"skin-donut",description:"Süßer Donut-Look",owned:donutSkinOwned},
+  {id:"taco",name:"Taco-Skin",emoji:"🌮",className:"skin-taco",description:"Grüner Taco-Look",owned:tacoSkinOwned}
+ ];
+
+ skinData.forEach(s=>{
+  html+='<div class="item skin-item"><div class="skin-preview '+s.className+'"><span>'+s.emoji+'</span><small>SKIN VORSCHAU</small></div>';
+  html+='<h3>'+s.name+'</h3><p>'+s.description+'</p><p>'+(s.owned?"Freigeschaltet":"100 Münzen")+'</p>';
+  html+='<button onclick="buySkin(\''+s.id+'\')">'+(s.owned?"Freigeschaltet":"Kaufen")+'</button></div>';
+ });
+
+ html+='<h3 class="shopSection">🍀 FOOD DROPS</h3><div class="item"><div style="font-size:45px">🍀</div><b>Food Drop</b><p>Ein Überraschungs-Drop!</p><p>🪙 60 Münzen</p><button onclick="buyFoodDrop()">🍀 Kaufen</button></div>';
+
+ html+='<h3 class="shopSection">👑 GOLDEN KING</h3><div class="item skin-item"><div class="skin-preview skin-gold"><span>👑</span><small>LEGENDÄRER SKIN</small></div><h3>GOLDEN KING</h3><p>Exklusiver König-Skin</p><p>'+(goldenKingOwned?"Freigeschaltet":"🔒 Gesperrt")+'</p></div>';
+
+ document.getElementById("shopItems").innerHTML=html;
+}
+
+function buyFoodDrop(){
+ if(coins<60){alert("Du brauchst 60 Münzen!");return;}
+ coins-=60;
+ foodDrops++;
+ saveData();
+ updateFoodDrops();
+ alert("🍀 Food Drop gekauft!");
+ openShop();
+}
+
+function buyFood(i){
+ if(owned.includes(i)){
+  selected=i;
+ }else if(coins>=foods[i].price){
+  coins-=foods[i].price;
+  owned.push(i);
+  selected=i;
+ }else{
+  alert("Nicht genug Münzen!");
+  return;
+ }
+ saveData();
+ openShop();
+}
+
+function buySkin(s){
+ var already=s==="burger"?blueBurgerOwned:s==="pizza"?pizzaSkinOwned:s==="donut"?donutSkinOwned:tacoSkinOwned;
+ if(already)return;
+ if(coins<100){alert("Nicht genug Münzen!");return;}
+
+ coins-=100;
+ if(s==="burger")blueBurgerOwned=true;
+ if(s==="pizza")pizzaSkinOwned=true;
+ if(s==="donut")donutSkinOwned=true;
+ if(s==="taco")tacoSkinOwned=true;
+
+ saveData();
+ openShop();
+}
+
+/* TROPHÄENPFAD BIS 10.000 */
+
+function claimReward(number){
+ if(trophies<number||rewards.includes(number))return;
+
+ var amount=number===10000?1000:20;
+ coins+=amount;
+ rewards.push(number);
+
+ saveData();
+ openRoad();
+}
+
+function openRoad(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("road").style.display="block";
+
+ var html='<h3>🏆 Fortschritt: '+trophies.toLocaleString("de-DE")+' / 10.000</h3>';
+ html+='<div class="progress"><div id="progressFill" style="width:'+Math.min(100,trophies/100)+'%"></div></div>';
+
+ for(var n=100;n<=10000;n+=100){
+  var amount=n===10000?1000:20;
+  var claimed=rewards.includes(n);
+  var unlocked=trophies>=n;
+
+  html+='<div class="item" style="border:2px solid '+(claimed?"#35d653":unlocked?"#ffca28":"#536575")+'">';
+  html+='<b>🏆 '+n.toLocaleString("de-DE")+' Trophäen</b>';
+
+  if(n===10000){
+   html+='<p>👑 ULTIMATIVES ZIEL!</p>';
+  }
+
+  html+='<p>🪙 '+amount.toLocaleString("de-DE")+' Münzen</p>';
+
+  if(claimed){
+   html+='<button disabled>✅ Abgeholt</button>';
+  }else if(unlocked){
+   html+='<button onclick="claimReward('+n+')">🎁 Abholen</button>';
+  }else{
+   html+='<button disabled>🔒 Gesperrt</button>';
+  }
+
+  html+='</div>';
+ }
+
+ html+='<h2>👑 MAXIMALZIEL: 10.000 TROPHÄEN!</h2>';
+ document.getElementById("roadItems").innerHTML=html;
+}
+
+/* CODES */
+
+function openCodes(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("codes").style.display="block";
+ document.getElementById("codeMessage").textContent="";
+}
+
+function redeemCode(){
+ var code=document.getElementById("codeInput").value.trim().toUpperCase();
+ var msg=document.getElementById("codeMessage");
+
+ if(codesUsed.includes(code)){
+  msg.textContent="Code bereits benutzt!";
+  return;
+ }
+
+ if(code==="FOOD100"){
+  coins+=100;
+ }else if(code==="FREEPIZZA"){
+  if(!owned.includes(1))owned.push(1);
+ }else if(code==="FREESKIN"){
+  blueBurgerOwned=true;
+ }else if(code==="GOLDKING"){
+  goldenKingOwned=true;
+  goldenKingEquipped=true;
+  selected=0;
+ }else{
+  msg.textContent="Ungültiger Code!";
+  return;
+ }
+
+ codesUsed.push(code);
+ msg.textContent="🎉 Code eingelöst!";
+ saveData();
+}
+
+/* RANGLISTE */
+
+function openRanking(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("ranking").style.display="block";
+ showRanking();
+}
+
+function saveRanking(){
+ var name=document.getElementById("playerName").value.trim();
+ if(!name)return;
+
+ ranking=ranking.filter(x=>x.name.toLowerCase()!==name.toLowerCase());
+ ranking.push({name:name,trophies:trophies});
+ ranking.sort((a,b)=>b.trophies-a.trophies);
+ ranking=ranking.slice(0,50);
+
+ saveData();
+ showRanking();
+}
+
+function showRanking(){
+ ranking.sort((a,b)=>b.trophies-a.trophies);
+ document.getElementById("rankingList").innerHTML=ranking.map((x,i)=>'<div class="item">'+(i+1)+'. '+safe(x.name)+' 🏆 '+x.trophies+'</div>').join("");
+}
+
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ADMIN */
+
+function openAdmin(){
+ closePanels();
+ document.getElementById("menu").style.display="none";
+ document.getElementById("admin").style.display="block";
+}
+
+function adminLogin(){
+ if(document.getElementById("pin").value!=="FOOD-ADMIN-4826"){
+  alert("Falscher Code!");
+  return;
+ }
+
+ document.getElementById("adminActions").innerHTML='<p>Admin aktiviert</p><button onclick="coins+=500;saveData()">+500 Münzen</button><button onclick="trophies+=100;saveData()">+100 Trophäen</button><button onclick="foodDrops++;saveData();updateFoodDrops();alert(\'Food Drop hinzugefügt!\')">🍀 +1 FOOD DROP</button>';
+}
+
+/* FEHLENDE FINISH-FUNKTION – FEHLER BEHOBEN */
+
+function finish(win){
+ if(!playing)return;
+
+ playing=false;
+ resetJoy();
+
+ if(win){
+  coins+=20;
+  trophies+=8;
+  alert("🏆 SIEG!\n\n+20 Münzen\n+8 Trophäen");
+ }else{
+  coins+=8;
+  trophies=Math.max(0,trophies-4);
+  alert("💥 SPIEL VERLOREN!\n\n+8 Münzen\n-4 Trophäen");
+ }
+
+ roundsPlayed++;
+
+ if(roundsPlayed>=3){
+  roundsPlayed=0;
+  foodDrops++;
+  alert("🍀 BONUS! Du hast einen Food Drop erhalten!");
+ }
+
+ saveData();
+ updateFoodDrops();
+
+ document.getElementById("game").style.display="none";
+ document.getElementById("score").textContent="";
+ closePanels();
+}
+
+/* NORMALES SPIEL */
+
+function makeBot(x,y,team,index){
+ var foodIndex=Math.floor(Math.random()*foods.length);
+
+ return {
+  x:x,y:y,hp:100,maxHp:100,alive:true,respawnAt:0,
+  team:team,index:index,foodIndex:foodIndex,
+  cooldown:30+Math.random()*60,speed:1.5,
+  wanderX:x,wanderY:y,wanderTimer:0,
+  strafe:Math.random()<.5?-1:1
+ };
+}
+
+function startGame(m){
+ stopOnline();
+ mode=m;
+ playing=true;
+ score=[0,0];
+ gameFrame=0;
+
+ document.getElementById("menu").style.display="none";
+ document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+ document.getElementById("game").style.display="block";
+
+ canvas.width=window.innerWidth;
+ canvas.height=window.innerHeight-45;
+
+ player={x:canvas.width/2,y:canvas.height*.78,hp:100,maxHp:100,alive:true,respawnAt:0};
+
+ enemies=[];
+ allies=[];
+ bullets=[];
+
+ if(mode==="brawl"){
+  allies.push(makeBot(canvas.width*.28,canvas.height*.78,"blue",0));
+  allies.push(makeBot(canvas.width*.72,canvas.height*.78,"blue",1));
+
+  for(var i=0;i<3;i++){
+   enemies.push(makeBot(canvas.width*(.2+i*.3),canvas.height*.22,"red",i));
+  }
+
+  ball={x:canvas.width/2,y:canvas.height/2,vx:0,vy:0,r:12,owner:null};
+ }else{
+  for(var j=0;j<4;j++){
+   var e=makeBot(60+Math.random()*(canvas.width-120),60+Math.random()*(canvas.height-120),"red",j);
+   e.hp=135;
+   e.maxHp=135;
+   e.speed=1.65+Math.random()*.35;
+   e.cooldown=25+Math.random()*30;
+   e.damage=17;
+   e.range=300;
+   e.wanderTimer=20+Math.random()*50;
+   enemies.push(e);
+  }
+ }
+
+ aimX=0;
+ aimY=-1;
+ resetJoy();
+ document.getElementById("score").textContent="";
+ requestAnimationFrame(loop);
+}
+
+function shoot(){
+ if(!playing||!player.alive)return;
+
+ if(mode==="brawl"){
+  if(ball.owner==="player"){
+   ball.owner=null;
+   ball.vx=aimX*13;
+   ball.vy=aimY*13;
+   return;
+  }
+
+  if(ball.owner===null&&Math.hypot(player.x-ball.x,player.y-ball.y)<42){
+   ball.owner="player";
+   ball.vx=0;
+   ball.vy=0;
+   return;
+  }
+ }
+
+ bullets.push({
+  x:player.x,y:player.y,
+  vx:aimX*9,vy:aimY*9,
+  life:45,damage:35,team:"blue",owner:player
+ });
+}
+
+function drawHealthBar(x,y,hp,maxHp){
+ var w=48,h=7;
+ var percent=Math.max(0,Math.min(1,hp/maxHp));
+
+ ctx.fillStyle="#333";
+ ctx.fillRect(x-w/2,y,w,h);
+
+ ctx.fillStyle=percent>.5?"#35e653":percent>.25?"#ffca28":"#ff3333";
+ ctx.fillRect(x-w/2,y,w*percent,h);
+
+ ctx.strokeStyle="white";
+ ctx.lineWidth=1;
+ ctx.strokeRect(x-w/2,y,w,h);
+}
+
+function drawCharacter(emoji,x,y,hp,maxHp,color){
+ ctx.font="30px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(emoji,x,y+10);
+
+ drawHealthBar(x,y-28,hp,maxHp);
+
+ if(color){
+  ctx.beginPath();
+  ctx.arc(x,y,20,0,Math.PI*2);
+  ctx.strokeStyle=color;
+  ctx.lineWidth=3;
+  ctx.stroke();
+ }
+}
+
+function drawGoals(){
+ var cx=canvas.width/2,w=130;
+
+ ctx.fillStyle="#168bff";
+ ctx.fillRect(cx-w/2,0,w,25);
+ ctx.strokeStyle="white";
+ ctx.lineWidth=3;
+ ctx.strokeRect(cx-w/2,0,w,25);
+
+ ctx.fillStyle="#ff3434";
+ ctx.fillRect(cx-w/2,canvas.height-25,w,25);
+ ctx.strokeRect(cx-w/2,canvas.height-25,w,25);
+
+ ctx.fillStyle="white";
+ ctx.font="bold 13px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("🔵 BLAUES TOR",cx,18);
+ ctx.fillText("🔴 ROTES TOR",cx,canvas.height-8);
+}
+
+function drawScore(){
+ document.getElementById("score").textContent="🔵 "+score[0]+" : "+score[1]+" 🔴";
+}
+
+function resetBrawlPositions(){
+ var w=canvas.width,h=canvas.height;
+
+ player.x=w/2;
+ player.y=h*.78;
+ player.hp=100;
+ player.alive=true;
+ player.respawnAt=0;
+
+ allies.forEach((a,i)=>{
+  a.x=w*(i===0?.28:.72);
+  a.y=h*.78;
+  a.hp=100;
+  a.alive=true;
+  a.respawnAt=0;
+ });
+
+ enemies.forEach((e,i)=>{
+  e.x=w*(.2+i*.3);
+  e.y=h*.22;
+  e.hp=100;
+  e.alive=true;
+  e.respawnAt=0;
+ });
+
+ ball.x=w/2;
+ ball.y=h/2;
+ ball.vx=0;
+ ball.vy=0;
+ ball.owner=null;
+ bullets=[];
+}
+
+function checkBrawlGoal(){
+ var cx=canvas.width/2;
+ var inGoal=Math.abs(ball.x-cx)<65;
+
+ if(ball.y<18&&inGoal){
+  score[0]++;
+  if(score[0]>=2){finish(true);return;}
+  resetBrawlPositions();
+  return;
+ }
+
+ if(ball.y>canvas.height-18&&inGoal){
+  score[1]++;
+  if(score[1]>=2){finish(false);return;}
+  resetBrawlPositions();
+  return;
+ }
+}
+
+function respawnPlayer(){
+ player.alive=true;
+ player.hp=100;
+ player.x=canvas.width/2;
+ player.y=canvas.height*.68;
+}
+
+function damageBot(bot,damage){
+ if(!bot.alive)return;
+
+ bot.hp-=damage;
+
+ if(bot.hp<=0){
+  bot.hp=0;
+  bot.alive=false;
+  bot.respawnAt=gameFrame+150;
+ }
+}
+
+function updateRespawns(){
+ if(mode!=="brawl")return;
+
+ if(!player.alive&&gameFrame>=player.respawnAt){
+  respawnPlayer();
+ }
+
+ allies.forEach((a,i)=>{
+  if(!a.alive&&gameFrame>=a.respawnAt){
+   a.alive=true;
+   a.hp=100;
+   a.x=canvas.width*(i===0?.35:.65);
+   a.y=canvas.height*.68;
+  }
+ });
+
+ enemies.forEach((e,i)=>{
+  if(!e.alive&&gameFrame>=e.respawnAt){
+   e.alive=true;
+   e.hp=100;
+   e.x=canvas.width*(.2+i*.3);
+   e.y=canvas.height*.32;
+  }
+ });
+}
+
+function nearestBlue(x,y){
+ var list=[];
+
+ if(player.alive)list.push(player);
+ allies.forEach(a=>{if(a.alive)list.push(a);});
+
+ var best=null,dist=Infinity;
+
+ list.forEach(p=>{
+  var d=Math.hypot(p.x-x,p.y-y);
+  if(d<dist){dist=d;best=p;}
+ });
+
+ return best;
+}
+
+function fireEnemy(e,target){
+ if(!target)return;
+
+ var dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy)||1;
+
+ bullets.push({
+  x:e.x,y:e.y,
+  vx:dx/d*4.8,vy:dy/d*4.8,
+  life:90,damage:e.damage||16,team:"red",owner:e
+ });
+}
+
+function dropBallIfCarried(){
+ if(ball.owner==="player"){
+  ball.owner=null;
+  ball.vx=0;
+  ball.vy=0;
+ }
+}
+
+function updateBots(){
+ if(mode!=="brawl")return;
+
+ allies.forEach(a=>{
+  if(!a.alive)return;
+
+  var dx=ball.x-a.x,dy=ball.y-a.y,d=Math.hypot(dx,dy)||1;
+
+  if(d>35){
+   a.x+=dx/d*1.35;
+   a.y+=dy/d*1.35;
+  }else{
+   ball.vx+=.35;
+   ball.vy-=.55;
+  }
+
+  a.x=Math.max(25,Math.min(canvas.width-25,a.x));
+  a.y=Math.max(canvas.height*.52,Math.min(canvas.height-35,a.y));
+ });
+
+ enemies.forEach(e=>{
+  if(!e.alive)return;
+
+  var target=nearestBlue(e.x,e.y);
+  if(!target)return;
+
+  var dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy)||1;
+
+  if(d>85){
+   e.x+=dx/d*1.05;
+   e.y+=dy/d*1.05;
+  }
+
+  e.cooldown--;
+
+  if(e.cooldown<=0){
+   fireEnemy(e,target);
+   e.cooldown=75;
+  }
+
+  if(d<30){
+   target.hp-=.12;
+
+   if(target.hp<=0&&target===player){
+    player.hp=0;
+    player.alive=false;
+    player.respawnAt=gameFrame+100;
+    dropBallIfCarried();
+   }else if(target!==player&&target.hp<=0){
+    damageBot(target,100);
+   }
+  }
+ });
+}
+
+function nearestShowdownTarget(bot){
+ var targets=[];
+
+ if(player.alive)targets.push(player);
+
+ enemies.forEach(other=>{
+  if(other!==bot&&other.alive)targets.push(other);
+ });
+
+ var best=null,dist=Infinity;
+
+ targets.forEach(target=>{
+  var d=Math.hypot(target.x-bot.x,target.y-bot.y);
+  if(d<dist){dist=d;best=target;}
+ });
+
+ return best;
+}
+
+function updateShowdownBots(){
+ enemies.forEach(e=>{
+  if(!e.alive)return;
+
+  e.wanderTimer--;
+
+  if(e.wanderTimer<=0){
+   e.wanderX=40+Math.random()*(canvas.width-80);
+   e.wanderY=40+Math.random()*(canvas.height-80);
+   e.wanderTimer=45+Math.random()*75;
+
+   if(Math.random()<.5)e.strafe*=-1;
+  }
+
+  var target=nearestShowdownTarget(e);
+  var dx=0,dy=0,d=0;
+
+  if(target){
+   dx=target.x-e.x;
+   dy=target.y-e.y;
+   d=Math.hypot(dx,dy)||1;
+
+   var nx=dx/d,ny=dy/d,mx=0,my=0;
+
+   if(d>145){
+    mx=nx*.85-ny*e.strafe*.35;
+    my=ny*.85+nx*e.strafe*.35;
+   }else if(d<85){
+    mx=-nx*.8-ny*e.strafe*.5;
+    my=-ny*.8+nx*e.strafe*.5;
+   }else{
+    mx=-ny*e.strafe*.85;
+    my=nx*e.strafe*.85;
+   }
+
+   var md=Math.hypot(mx,my)||1;
+   e.x+=mx/md*e.speed;
+   e.y+=my/md*e.speed;
+
+   e.cooldown--;
+
+   if(e.cooldown<=0&&d<e.range){
+    fireEnemy(e,target);
+    e.cooldown=42+Math.random()*18;
+   }
+
+   if(d<27){
+    if(target===player){
+     player.hp-=.08;
+     if(player.hp<=0)player.hp=0;
+    }else{
+     damageBot(target,.08);
+    }
+   }
+  }else{
+   var wx=e.wanderX-e.x,wy=e.wanderY-e.y,wd=Math.hypot(wx,wy)||1;
+   if(wd>8){
+    e.x+=wx/wd*e.speed;
+    e.y+=wy/wd*e.speed;
+   }
+  }
+
+  e.x=Math.max(25,Math.min(canvas.width-25,e.x));
+  e.y=Math.max(25,Math.min(canvas.height-25,e.y));
+ });
+}
+
+function updateBullets(){
+ bullets.forEach(b=>{
+  var oldX=b.x,oldY=b.y;
+
+  b.x+=b.vx;
+  b.y+=b.vy;
+  b.life--;
+
+  ctx.beginPath();
+  ctx.moveTo(oldX,oldY);
+  ctx.lineTo(b.x,b.y);
+  ctx.strokeStyle=b.team==="blue"?"#8eeaff":"#ff9999";
+  ctx.lineWidth=7;
+  ctx.lineCap="round";
+  ctx.stroke();
+
+  ctx.save();
+  ctx.shadowBlur=15;
+  ctx.shadowColor=b.team==="blue"?"#00bfff":"#ff2222";
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,8,0,Math.PI*2);
+  ctx.fillStyle=b.team==="blue"?"#27cfff":"#ff3030";
+  ctx.fill();
+  ctx.lineWidth=2;
+  ctx.strokeStyle="white";
+  ctx.stroke();
+  ctx.restore();
+
+  if(b.team==="blue"){
+   enemies.forEach(e=>{
+    if(e.alive&&b.life>0&&Math.hypot(e.x-b.x,e.y-b.y)<25){
+     damageBot(e,b.damage);
+     b.life=0;
+    }
+   });
+  }else{
+   if(player.alive&&b.life>0&&Math.hypot(player.x-b.x,player.y-b.y)<25){
+    player.hp-=b.damage;
+    b.life=0;
+
+    if(player.hp<=0){
+     player.hp=0;
+     player.alive=false;
+     if(mode==="brawl"){
+      player.respawnAt=gameFrame+100;
+      dropBallIfCarried();
+     }
+    }
+   }
+
+   if(mode==="brawl"){
+    allies.forEach(a=>{
+     if(a.alive&&b.life>0&&Math.hypot(a.x-b.x,a.y-b.y)<25){
+      damageBot(a,b.damage);
+      b.life=0;
+     }
+    });
+   }else if(mode==="showdown"){
+    enemies.forEach(e=>{
+     if(e.alive&&e!==b.owner&&b.life>0&&Math.hypot(e.x-b.x,e.y-b.y)<25){
+      damageBot(e,b.damage);
+      b.life=0;
+     }
+    });
+   }
+  }
+ });
+
+ bullets=bullets.filter(b=>b.life>0);
+}
+
+function updateBall(){
+ if(ball.owner==="player"&&player.alive){
+  ball.x=player.x+aimX*31;
+  ball.y=player.y+aimY*31;
+  ball.vx=0;
+  ball.vy=0;
+ }else{
+  ball.x+=ball.vx;
+  ball.y+=ball.vy;
+  ball.vx*=.985;
+  ball.vy*=.985;
+ }
+
+ var r=ball.r,cx=canvas.width/2;
+
+ if(ball.x<r||ball.x>canvas.width-r){
+  ball.x=Math.max(r,Math.min(canvas.width-r,ball.x));
+  ball.vx*=-.8;
+ }
+
+ var inGoal=Math.abs(ball.x-cx)<65;
+
+ if(ball.y<r&&!inGoal){
+  ball.y=r;
+  ball.vy=Math.abs(ball.vy)*.8;
+ }
+
+ if(ball.y>canvas.height-r&&!inGoal){
+  ball.y=canvas.height-r;
+  ball.vy=-Math.abs(ball.vy)*.8;
+ }
+
+ checkBrawlGoal();
+}
+
+function drawArena(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#65a94b";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ ctx.strokeStyle="white";
+ ctx.lineWidth=3;
+ ctx.strokeRect(12,12,canvas.width-24,canvas.height-24);
+
+ if(mode==="brawl"){
+  ctx.beginPath();
+  ctx.moveTo(12,canvas.height/2);
+  ctx.lineTo(canvas.width-12,canvas.height/2);
+  ctx.strokeStyle="#ffffff99";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(canvas.width/2,canvas.height/2,65,0,Math.PI*2);
+  ctx.stroke();
+
+  drawGoals();
+  drawScore();
+ }
+}
+
+function loop(){
+ if(!playing)return;
+
+ gameFrame++;
+ drawArena();
+
+ if(player.alive){
+  player.x=Math.max(25,Math.min(canvas.width-25,player.x+joyX*3));
+  player.y=Math.max(25,Math.min(canvas.height-25,player.y+joyY*3));
+
+  var tx=player.x+aimX*170,ty=player.y+aimY*170;
+
+  ctx.beginPath();
+  ctx.moveTo(player.x,player.y);
+  ctx.lineTo(tx,ty);
+  ctx.strokeStyle="#fff700";
+  ctx.lineWidth=3;
+  ctx.setLineDash([10,7]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(tx,ty,9,0,Math.PI*2);
+  ctx.strokeStyle="#fff700";
+  ctx.lineWidth=3;
+  ctx.stroke();
+ }
+
+ if(mode==="brawl"){
+  updateRespawns();
+  updateBots();
+
+  if(player.alive&&ball.owner===null&&Math.hypot(player.x-ball.x,player.y-ball.y)<35){
+   ball.owner="player";
+  }
+ }else if(mode==="showdown"){
+  updateShowdownBots();
+ }
+
+ enemies.forEach(e=>{
+  if(e.alive)drawCharacter(foods[e.foodIndex].emoji,e.x,e.y,e.hp,e.maxHp,"#ff3333");
+ });
+
+ if(mode==="brawl"){
+  allies.forEach(a=>{
+   if(a.alive)drawCharacter(foods[a.foodIndex].emoji,a.x,a.y,a.hp,a.maxHp,"#168bff");
+  });
+ }
+
+ updateBullets();
+
+ if(mode==="brawl"){
+  updateBall();
+
+  ctx.beginPath();
+  ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+  ctx.fillStyle="white";
+  ctx.fill();
+  ctx.strokeStyle="#333";
+  ctx.lineWidth=3;
+  ctx.stroke();
+
+  ctx.font="17px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("⚽",ball.x,ball.y+6);
+
+  if(ball.owner==="player"){
+   ctx.font="bold 12px Arial";
+   ctx.fillStyle="#fff700";
+   ctx.fillText("BALL!",player.x,player.y-52);
+  }
+ }
+
+ if(player.alive){
+  drawCharacter(foods[selected].emoji,player.x,player.y,player.hp,100,"#ffffff");
+
+  ctx.font="bold 12px Arial";
+  ctx.fillStyle="white";
+  ctx.textAlign="center";
+  ctx.fillText(Math.ceil(Math.max(0,player.hp))+"/100 HP",player.x,player.y-43);
+ }else if(mode==="brawl"){
+  ctx.font="bold 15px Arial";
+  ctx.fillStyle="white";
+  ctx.textAlign="center";
+  ctx.fillText("Du kommst gleich zurück!",canvas.width/2,canvas.height*.58);
+ }
+
+ if(mode==="showdown"){
+  var aliveCount=enemies.filter(e=>e.alive).length;
+
+  document.getElementById("score").textContent="⚔️ Gegner übrig: "+aliveCount;
+
+  if(player.hp<=0){
+   finish(false);
+   return;
+  }
+
+  if(aliveCount===0){
+   finish(true);
+   return;
+  }
+ }
+
+ requestAnimationFrame(loop);
+}
+
+/* ONLINE-RAUM UND VERBINDUNG */
+
+function openOnline(){
+ stopOnline();
+ closePanels();
+
+ document.getElementById("menu").style.display="none";
+ document.getElementById("online").style.display="block";
+ document.getElementById("onlineStatus").textContent="Noch nicht verbunden.";
+ document.getElementById("onlineMessage").textContent="";
+ document.getElementById("startOnlineButton").style.display="none";
+}
+
+function closeOnline(){
+ stopOnline();
+ closePanels();
+}
+
+function setOnlineStatus(message){
+ document.getElementById("onlineStatus").textContent=message;
+}
+
+function createRoom(){
+ stopOnline();
+
+ if(typeof Peer==="undefined"){
+  setOnlineStatus("PeerJS konnte nicht geladen werden. Prüfe deine Internetverbindung.");
+  return;
+ }
+
+ onlineRole="host";
+ setOnlineStatus("Verbindung wird vorbereitet ...");
+ peer=new Peer();
+
+ peer.on("open",id=>{
+  setOnlineStatus("Dein Raumcode:");
+
+  document.getElementById("onlineStatus").innerHTML=
+   'Dein Raumcode:<div class="roomCode">'+safe(id)+'</div><p>Teile diesen Code mit deinem Freund.</p>';
+
+  document.getElementById("startOnlineButton").style.display="inline-block";
+ });
+
+ peer.on("connection",conn=>{
+  if(connection){
+   conn.close();
+   return;
+  }
+
+  connection=conn;
+  setupConnection();
+ });
+
+ peer.on("error",err=>{
+  setOnlineStatus("Verbindungsfehler: "+safe(err.type||"unbekannt"));
+ });
+}
+
+function joinRoom(){
+ stopOnline();
+
+ if(typeof Peer==="undefined"){
+  setOnlineStatus("PeerJS konnte nicht geladen werden.");
+  return;
+ }
+
+ var code=document.getElementById("joinCode").value.trim();
+
+ if(!code){
+  setOnlineStatus("Bitte einen Raumcode eingeben.");
+  return;
+ }
+
+ onlineRole="guest";
+ setOnlineStatus("Verbinde mit dem Raum ...");
+ peer=new Peer();
+
+ peer.on("open",()=>{
+  connection=peer.connect(code,{reliable:true});
+  setupConnection();
+ });
+
+ peer.on("error",err=>{
+  setOnlineStatus("Verbindung fehlgeschlagen: "+safe(err.type||"unbekannt"));
+ });
+}
+
+function setupConnection(){
+ if(!connection)return;
+
+ connection.on("open",()=>{
+  onlineConnected=true;
+  setOnlineStatus("✅ Verbunden! Warte auf den Spielstart.");
+
+  document.getElementById("onlineMessage").textContent=
+   onlineRole==="host"?"Dein Freund ist beigetreten!":"Du bist dem Raum beigetreten!";
+
+  if(onlineRole==="guest")sendOnline({type:"hello"});
+ });
+
+ connection.on("data",data=>handleOnlineMessage(data));
+
+ connection.on("close",()=>{
+  onlineConnected=false;
+  onlineRunning=false;
+
+  if(playing&&mode==="online"){
+   finishOnline(false,"Die Verbindung wurde getrennt.");
+  }else{
+   setOnlineStatus("Verbindung getrennt.");
+  }
+ });
+
+ connection.on("error",()=>{
+  setOnlineStatus("Fehler bei der Verbindung.");
+ });
+}
+
+function sendOnline(data){
+ if(connection&&connection.open){
+  try{connection.send(data);}catch(e){}
+ }
+}
+
+function handleOnlineMessage(data){
+ if(!data||typeof data!=="object")return;
+
+ if(data.type==="hello"&&onlineRole==="host"){
+  document.getElementById("startOnlineButton").style.display="inline-block";
+  document.getElementById("onlineMessage").textContent="Dein Freund ist bereit!";
+ }
+
+ if(data.type==="start"&&onlineRole==="guest"){
+  beginOnlineGame(data.seed);
+ }
+
+ if(data.type==="input"&&onlineRole==="host"&&onlineRunning){
+  onlineInput=data.input||onlineInput;
+ }
+
+ if(data.type==="state"&&onlineRole==="guest"&&onlineRunning){
+  onlineState=data.state;
+ }
+
+ if(data.type==="gameover"&&onlineRole==="guest"){
+  finishOnline(false,data.message||"Das Spiel ist vorbei.");
+ }
+
+ if(data.type==="leave"){
+  onlineConnected=false;
+
+  if(playing&&mode==="online"){
+   finishOnline(false,"Dein Mitspieler hat den Raum verlassen.");
+  }
+ }
+}
+
+function startOnlineGame(){
+ if(onlineRole!=="host"||!onlineConnected){
+  document.getElementById("onlineMessage").textContent="Warte, bis dein Freund beigetreten ist.";
+  return;
+ }
+
+ var seed=Math.floor(Math.random()*999999);
+ sendOnline({type:"start",seed:seed});
+ beginOnlineGame(seed);
+}
+
+function beginOnlineGame(seed){
+ mode="online";
+ playing=true;
+ onlineRunning=true;
+ onlineGameOver=false;
+ gameFrame=0;
+
+ document.getElementById("menu").style.display="none";
+ document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+ document.getElementById("game").style.display="block";
+
+ canvas.width=window.innerWidth;
+ canvas.height=window.innerHeight-45;
+
+ resetJoy();
+ aimX=0;
+ aimY=-1;
+
+ if(onlineRole==="host"){
+  player={x:canvas.width*.35,y:canvas.height*.78,hp:100,maxHp:100,alive:true};
+  remotePlayer={x:canvas.width*.65,y:canvas.height*.78,hp:100,maxHp:100,alive:true};
+
+  onlineBots=[];
+
+  for(var i=0;i<3;i++){
+   var b=makeBot(canvas.width*(.2+i*.3),canvas.height*.2,"red",i);
+   b.hp=135;
+   b.maxHp=135;
+   b.speed=1.7;
+   b.damage=15;
+   b.range=330;
+   onlineBots.push(b);
+  }
+
+  bullets=[];
+  onlineState=null;
+ }else{
+  player={x:canvas.width*.65,y:canvas.height*.78,hp:100,maxHp:100,alive:true};
+  remotePlayer={x:canvas.width*.35,y:canvas.height*.78,hp:100,maxHp:100,alive:true};
+  onlineState=null;
+ }
+
+ requestAnimationFrame(onlineLoop);
+}
+
+function onlineFire(shooter,target,team){
+ var dx=target.x-shooter.x,dy=target.y-shooter.y,d=Math.hypot(dx,dy)||1;
+
+ bullets.push({
+  x:shooter.x,y:shooter.y,
+  vx:dx/d*5,vy:dy/d*5,
+  life:85,damage:17,team:team,owner:shooter
+ });
+}
+
+function onlineHostUpdate(){
+ if(!remotePlayer)return;
+
+ player.x=Math.max(25,Math.min(canvas.width-25,player.x+joyX*3));
+ player.y=Math.max(25,Math.min(canvas.height-25,player.y+joyY*3));
+
+ remotePlayer.x=Math.max(25,Math.min(canvas.width-25,remotePlayer.x+(onlineInput.x||0)*3));
+ remotePlayer.y=Math.max(25,Math.min(canvas.height-25,remotePlayer.y+(onlineInput.y||0)*3));
+
+ if(onlineInput.aimX||onlineInput.aimY){
+  remotePlayer.aimX=onlineInput.aimX;
+  remotePlayer.aimY=onlineInput.aimY;
+ }
+
+ if(onlineInput.shoot&&onlineShootCooldown<=0&&remotePlayer.alive){
+  var ax=remotePlayer.aimX||0;
+  var ay=remotePlayer.aimY||-1;
+
+  bullets.push({
+   x:remotePlayer.x,y:remotePlayer.y,
+   vx:ax*9,vy:ay*9,
+   life:45,damage:35,team:"blue",owner:remotePlayer
+  });
+
+  onlineShootCooldown=15;
+ }
+
+ onlineShootCooldown=Math.max(0,onlineShootCooldown-1);
+ onlineInput.shoot=false;
+
+ onlineBots.forEach(bot=>{
+  if(!bot.alive)return;
+
+  var targets=[];
+
+  if(player.alive)targets.push(player);
+  if(remotePlayer.alive)targets.push(remotePlayer);
+
+  onlineBots.forEach(other=>{
+   if(other!==bot&&other.alive)targets.push(other);
+  });
+
+  if(!targets.length)return;
+
+  targets.sort((a,b)=>
+   Math.hypot(a.x-bot.x,a.y-bot.y)-Math.hypot(b.x-bot.x,b.y-bot.y)
+  );
+
+  var target=targets[0];
+  var dx=target.x-bot.x,dy=target.y-bot.y,d=Math.hypot(dx,dy)||1;
+  var nx=dx/d,ny=dy/d;
+  var strafe=bot.strafe||1;
+
+  var mx=d>145?nx-ny*strafe*.35:d<85?-nx-ny*strafe*.4:-ny*strafe;
+  var my=d>145?ny+nx*strafe*.35:d<85?-ny+nx*strafe*.4:nx*strafe;
+  var md=Math.hypot(mx,my)||1;
+
+  bot.x=Math.max(25,Math.min(canvas.width-25,bot.x+mx/md*bot.speed));
+  bot.y=Math.max(25,Math.min(canvas.height-25,bot.y+my/md*bot.speed));
+
+  bot.cooldown--;
+
+  if(bot.cooldown<=0&&d<bot.range){
+   onlineFire(bot,target,"red");
+   bot.cooldown=50+Math.random()*20;
+  }
+ });
+
+ bullets.forEach(b=>{
+  b.x+=b.vx;
+  b.y+=b.vy;
+  b.life--;
+
+  if(b.team==="blue"){
+   onlineBots.forEach(bot=>{
+    if(bot.alive&&b.life>0&&Math.hypot(bot.x-b.x,bot.y-b.y)<25){
+     bot.hp-=b.damage;
+     if(bot.hp<=0){
+      bot.hp=0;
+      bot.alive=false;
+     }
+     b.life=0;
+    }
+   });
+  }else{
+   [player,remotePlayer].forEach(p=>{
+    if(p.alive&&b.life>0&&Math.hypot(p.x-b.x,p.y-b.y)<25){
+     p.hp-=b.damage;
+     if(p.hp<=0){
+      p.hp=0;
+      p.alive=false;
+     }
+     b.life=0;
+    }
+   });
+  }
+ });
+
+ bullets=bullets.filter(b=>b.life>0);
+}
+
+function onlineDraw(){
+ drawArena();
+
+ if(onlineRole==="host"){
+  onlineBots.forEach(b=>{
+   if(b.alive)drawCharacter(foods[b.foodIndex].emoji,b.x,b.y,b.hp,b.maxHp,"#ff3333");
+  });
+
+  if(player.alive)drawCharacter(foods[selected].emoji,player.x,player.y,player.hp,100,"#ffffff");
+
+  if(remotePlayer&&remotePlayer.alive){
+   drawCharacter("🍕",remotePlayer.x,remotePlayer.y,remotePlayer.hp,100,"#168bff");
+  }
+
+  bullets.forEach(b=>{
+   ctx.beginPath();
+   ctx.arc(b.x,b.y,7,0,Math.PI*2);
+   ctx.fillStyle=b.team==="blue"?"#27cfff":"#ff3030";
+   ctx.fill();
+  });
+
+  document.getElementById("score").textContent="🌐 ONLINE | Bots: "+onlineBots.filter(b=>b.alive).length;
+ }else if(onlineState){
+  var s=onlineState;
+
+  (s.bots||[]).forEach(b=>{
+   if(b.alive)drawCharacter(foods[b.foodIndex].emoji,b.x,b.y,b.hp,b.maxHp,"#ff3333");
+  });
+
+  if(s.host&&s.host.alive){
+   drawCharacter(foods[selected].emoji,s.host.x,s.host.y,s.host.hp,100,"#ffffff");
+  }
+
+  if(s.guest&&s.guest.alive){
+   drawCharacter("🍕",s.guest.x,s.guest.y,s.guest.hp,100,"#168bff");
+  }
+
+  (s.bullets||[]).forEach(b=>{
+   ctx.beginPath();
+   ctx.arc(b.x,b.y,7,0,Math.PI*2);
+   ctx.fillStyle=b.team==="blue"?"#27cfff":"#ff3030";
+   ctx.fill();
+  });
+
+  document.getElementById("score").textContent="🌐 ONLINE | Gemeinsam gegen Bots";
+ }else{
+  document.getElementById("score").textContent="🌐 Verbindung wird vorbereitet ...";
+ }
+}
+
+function onlineLoop(){
+ if(!playing||!onlineRunning)return;
+
+ gameFrame++;
+
+ if(onlineRole==="host"){
+  onlineHostUpdate();
+
+  var botsAlive=onlineBots.filter(b=>b.alive).length;
+
+  if(!player.alive&&!remotePlayer.alive){
+   sendOnline({type:"gameover",message:"Beide Spieler sind ausgeschieden."});
+   finishOnline(false,"Beide Spieler sind ausgeschieden.");
+   return;
+  }
+
+  if(botsAlive===0){
+   sendOnline({type:"gameover",message:"Sieg! Alle Gegner wurden besiegt."});
+   finishOnline(true,"Ihr habt gemeinsam gewonnen!");
+   return;
+  }
+
+  if(gameFrame%3===0){
+   sendOnline({
+    type:"state",
+    state:{
+     host:{x:player.x,y:player.y,hp:player.hp,alive:player.alive},
+     guest:{x:remotePlayer.x,y:remotePlayer.y,hp:remotePlayer.hp,alive:remotePlayer.alive},
+     bots:onlineBots.map(b=>({
+      x:b.x,y:b.y,hp:b.hp,maxHp:b.maxHp,
+      alive:b.alive,foodIndex:b.foodIndex
+     })),
+     bullets:bullets.map(b=>({x:b.x,y:b.y,team:b.team}))
+    }
+   });
+  }
+ }else{
+  sendOnline({
+   type:"input",
+   input:{
+    x:joyX,y:joyY,aimX:aimX,aimY:aimY,shoot:onlineInput.shoot
+   }
+  });
+
+  onlineInput.shoot=false;
+ }
+
+ onlineDraw();
+ requestAnimationFrame(onlineLoop);
+}
+
+function finishOnline(win,message){
+ if(onlineGameOver)return;
+
+ onlineGameOver=true;
+ onlineRunning=false;
+ playing=false;
+
+ if(onlineRole==="host"){
+  coins+=win?20:8;
+  trophies=Math.max(0,trophies+(win?8:-4));
+  roundsPlayed++;
+
+  if(roundsPlayed>=3){
+   roundsPlayed=0;
+   foodDrops++;
+  }
+
+  saveData();
+ }
+
+ alert(message);
+ stopOnline();
+ goMenu();
+}
+
+function stopOnline(){
+ onlineRunning=false;
+ onlineConnected=false;
+
+ if(connection){
+  try{connection.close();}catch(e){}
+ }
+
+ if(peer){
+  try{peer.destroy();}catch(e){}
+ }
+
+ connection=null;
+ peer=null;
+ onlineRole="";
+ onlineState=null;
+ remotePlayer=null;
+ onlineBots=[];
+}
+
+function onlineShoot(){
+ if(!onlineRunning||!player.alive)return;
+
+ if(onlineRole==="host"){
+  bullets.push({
+   x:player.x,y:player.y,
+   vx:aimX*9,vy:aimY*9,
+   life:45,damage:35,team:"blue",owner:player
+  });
+ }else{
+  onlineInput.shoot=true;
+ }
+}
+
+/* STEUERUNG */
+
+var joy=document.getElementById("joy");
+var knob=document.getElementById("knob");
+
+function moveJoy(e){
+ var r=joy.getBoundingClientRect();
+ var dx=e.clientX-r.left-r.width/2;
+ var dy=e.clientY-r.top-r.height/2;
+ var d=Math.hypot(dx,dy)||1;
+
+ if(d>35){
+  dx=dx/d*35;
+  dy=dy/d*35;
+ }
+
+ joyX=dx/35;
+ joyY=dy/35;
+
+ if(Math.hypot(joyX,joyY)>.2){
+  aimX=joyX/Math.hypot(joyX,joyY);
+  aimY=joyY/Math.hypot(joyX,joyY);
+ }
+
+ knob.style.left=(33+dx)+"px";
+ knob.style.top=(33+dy)+"px";
+}
+
+joy.addEventListener("pointerdown",e=>{
+ joy.setPointerCapture(e.pointerId);
+ moveJoy(e);
+});
+
+joy.addEventListener("pointermove",e=>{
+ if(e.buttons)moveJoy(e);
+});
+
+function resetJoy(){
+ joyX=0;
+ joyY=0;
+ knob.style.left="30px";
+ knob.style.top="30px";
+}
+
+joy.addEventListener("pointerup",resetJoy);
+joy.addEventListener("pointercancel",resetJoy);
+
+canvas.addEventListener("pointerdown",e=>{
+ if(!playing)return;
+
+ var r=canvas.getBoundingClientRect();
+ var dx=e.clientX-r.left-player.x;
+ var dy=e.clientY-r.top-player.y;
+ var d=Math.hypot(dx,dy)||1;
+
+ aimX=dx/d;
+ aimY=dy/d;
+
+ if(mode==="online"&&onlineRole==="guest"){
+  onlineInput.aimX=aimX;
+  onlineInput.aimY=aimY;
+ }
+});
+
+document.getElementById("shoot").addEventListener("click",()=>{
+ if(mode==="online")onlineShoot();
+ else shoot();
+});
+
+/* SPIEL LADEN */
+
+loadData();
+updateFoodDrops();
+
+</script>
+</body>
+</html>
